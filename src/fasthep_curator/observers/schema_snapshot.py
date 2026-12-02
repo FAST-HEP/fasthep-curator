@@ -15,6 +15,9 @@ SCHEMA_SNAPSHOT_OBSERVER_SPEC = {
         "name": "target",
         "kind": "any",
         "required": True,
+        # Reads the schema of the target, never its events, so a source that feeds
+        # only observers like this one can read metadata only.
+        "reads_events": False,
     },
     "params": {
         "out": {
