@@ -52,6 +52,7 @@ def test_load_hook_and_observer_objects() -> None:
     assert "dataset_name" in hook_spec["result"]["context"]
     assert callable(hook_impl)
     assert observer_spec["name"] == "hep.schema_snapshot"
+    assert observer_spec["input"]["reads_events"] is False
     assert callable(observer_impl)
     assert compile_hook_spec["kind"] == "compile_hook"
     assert compile_hook_spec["lifecycle"]["when"] == "after_datasets"
