@@ -5,7 +5,7 @@ import warnings
 
 import awkward as ak
 import pytest
-from hepflow.compiler.data_flow import context_symbols_from_plan
+from hepflow.compiler.stream_flow import context_symbols_from_plan
 from hepflow.model.plan import ExecutionNode, ExecutionPartition, ExecutionPlan
 from hepflow.runtime.hooks.manager import HookManager
 
