@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+import json
+import tempfile
 from importlib import resources
 from pathlib import Path
 from typing import Any
@@ -16,7 +18,10 @@ from hepflow.model.products import BoundaryProduct
 from hepflow.registry.loaders import resolve_runtime_registry
 from hepflow.runtime.persistence.save import persist_boundary_products
 from hepflow.runtime.persistence.select import PersistenceSelection
+from hypothesis import given
+from hypothesis import strategies as st
 
+from fasthep_curator import products
 from fasthep_curator.api import inspect_root_tree_schema
 from fasthep_curator.operations.schema_validation import run_compare_schemas
 from fasthep_curator.products.persistence import load_json_value, save_json_value
@@ -93,7 +98,7 @@ def test_registry_declares_both_capabilities() -> None:
         (comparison, "schema_comparison"),
     ):
         assert capability.kind == kind
-        assert (capability.version, capability.container) == ("1", "json")
+        assert (capability.version, capability.container) == ("2", "json")
         assert callable(capability.save)
         assert callable(capability.load)
 
@@ -171,3 +176,65 @@ def test_a_malformed_payload_is_refused_clearly(tmp_path: Path, text: str) -> No
 
     with pytest.raises(ValueError, match=r"product\.json"):
         load_json_value(tmp_path, [payload], params={}, variant=None, locator=None)
+
+
+PLAIN = st.recursive(
+    st.none()
+    | st.booleans()
+    | st.integers()
+    | st.floats(allow_nan=False, allow_infinity=False)
+    | st.text(),
+    lambda inner: (
+        st.lists(inner, max_size=3) | st.dictionaries(st.text(), inner, max_size=3)
+    ),
+    max_leaves=10,
+)
+SCHEMA_PRODUCTS = st.dictionaries(st.text(), PLAIN, max_size=4) | st.lists(
+    st.dictionaries(st.text(), PLAIN, max_size=3), max_size=3
+)
+
+
+@given(SCHEMA_PRODUCTS)
+def test_any_plain_schema_product_round_trips(value: Any) -> None:
+    with tempfile.TemporaryDirectory() as folder:
+        assert _round_trip(value, Path(folder)) == value
+
+
+def test_the_payload_is_a_flow_payload_with_the_product_identity(
+    tmp_path: Path,
+) -> None:
+    outcome = save_json_value({"a": 1}, root=tmp_path, params={}, identity=IDENTITY)
+
+    [payload] = outcome.payloads
+    assert (payload.path, payload.role) == ("product.json", "data")
+    assert json.loads((tmp_path / "product.json").read_text(encoding="utf-8")) == {
+        "format_version": "2",
+        "identity": {
+            "producer_node": "stage.S",
+            "output_name": "schema",
+            "product_kind": "schema_snapshot",
+            "dataset_name": "s",
+        },
+        "value": {"a": 1},
+    }
+
+
+def test_a_payload_of_the_earlier_format_is_refused(tmp_path: Path) -> None:
+    payload = tmp_path / "product.json"
+    payload.write_text('{"format_version": "1", "value": {"a": 1}}', encoding="utf-8")
+
+    with pytest.raises(ValueError, match="format_version '1' is not '2'"):
+        load_json_value(tmp_path, [payload], params={}, variant=None, locator=None)
+
+
+def test_one_merge_function_serves_both_products() -> None:
+    handlers = _registry().product_handlers
+
+    assert handlers["schema_snapshot"].merge is handlers["schema_comparison"].merge
+    assert products.merge_schema_products(
+        [{"a": 1}], node=None, output_name="schema"
+    ) == {"a": 1}
+    assert products.merge_schema_products(
+        [{"a": 1}, {"b": 2}], node=None, output_name="schema"
+    ) == [{"a": 1}, {"b": 2}]
+    assert not hasattr(products, "merge_schema_comparison_products")

@@ -46,7 +46,7 @@ registry:
       persistence:
         formats:
           schema_snapshot.json:
-            version: "1"
+            version: "2"
             container: json
             # Round trip: The schema snapshot (a dict, or a list of dicts after a merge) exactly,
             # as strict JSON; tuples, non-string keys and non-finite numbers are refused, never
@@ -55,12 +55,12 @@ registry:
             load: fasthep_curator.products.persistence:load_json_value
 
     schema_comparison:
-      merge: fasthep_curator.products:merge_schema_comparison_products
+      merge: fasthep_curator.products:merge_schema_products
       materialize: fasthep_curator.products:materialize_schema_comparison_product
       persistence:
         formats:
           schema_comparison.json:
-            version: "1"
+            version: "2"
             container: json
             # Round trip: The schema comparison (a dict, or a list of dicts after a merge)
             # exactly, as strict JSON; tuples, non-string keys and non-finite numbers are refused,
