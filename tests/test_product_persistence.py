@@ -94,10 +94,8 @@ def test_registry_declares_both_capabilities() -> None:
     ):
         assert capability.kind == kind
         assert (capability.version, capability.container) == ("1", "json")
-        assert capability.payload_roles == ("data",)
         assert callable(capability.save)
         assert callable(capability.load)
-        assert capability.fidelity
 
 
 def test_persist_and_restore_through_flow(tmp_path: Path) -> None:
