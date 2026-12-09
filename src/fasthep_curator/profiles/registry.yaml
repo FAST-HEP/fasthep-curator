@@ -48,9 +48,9 @@ registry:
           schema_snapshot.json:
             version: "1"
             container: json
-            payload_roles: [data]
-            fidelity: >-
-              The schema snapshot (a dict, or a list of dicts after a merge) exactly, as strict JSON; tuples, non-string keys and non-finite numbers are refused, never changed.
+            # Round trip: The schema snapshot (a dict, or a list of dicts after a merge) exactly,
+            # as strict JSON; tuples, non-string keys and non-finite numbers are refused, never
+            # changed.
             save: fasthep_curator.products.persistence:save_json_value
             load: fasthep_curator.products.persistence:load_json_value
 
@@ -62,8 +62,8 @@ registry:
           schema_comparison.json:
             version: "1"
             container: json
-            payload_roles: [data]
-            fidelity: >-
-              The schema comparison (a dict, or a list of dicts after a merge) exactly, as strict JSON; tuples, non-string keys and non-finite numbers are refused, never changed.
+            # Round trip: The schema comparison (a dict, or a list of dicts after a merge)
+            # exactly, as strict JSON; tuples, non-string keys and non-finite numbers are refused,
+            # never changed.
             save: fasthep_curator.products.persistence:save_json_value
             load: fasthep_curator.products.persistence:load_json_value
