@@ -71,9 +71,11 @@ formatting in its metadata contracts.
 Persistence: `src/fasthep_curator/products/persistence.py` holds the save and load callables
 registered under `product_handlers.schema_snapshot.persistence` and
 `product_handlers.schema_comparison.persistence` in `profiles/registry.yaml` (capabilities
-`schema_snapshot.json` and `schema_comparison.json`, version "1"; fasthep-flow
-`docs/execution/persistence.md`). A stored layout change bumps the version, with no
-migration. Tests: `tests/test_product_persistence.py`. Limits: values JSON would change
+`schema_snapshot.json` and `schema_comparison.json`, version "2"; fasthep-flow
+`docs/execution/persistence.md`). The callables use Flow's `save_json_payload` and
+`load_json_payload` (payload `format_version` "2", an `identity` block, the value); a stored layout
+change bumps the version, with no migration. Both products share `merge_schema_products`.
+Tests: `tests/test_product_persistence.py`. Limits: values JSON would change
 (tuples, non-string keys such as an int key in a dataset `meta`, NaN or inf) are refused, and
 Flow persists only partition-boundary products: a schema transform that is a global side
 product (no source, or run once and seeded into every partition) is listed as `not persisted:

@@ -41,19 +41,6 @@ def materialize_schema_product(
     )
 
 
-def merge_schema_comparison_products(
-    values: list[dict[str, Any]],
-    *,
-    node: Any,
-    output_name: str,
-    dataset_name: str | None = None,
-) -> dict[str, Any] | list[dict[str, Any]]:
-    del node, output_name, dataset_name
-    if len(values) == 1:
-        return values[0]
-    return list(values)
-
-
 def materialize_schema_comparison_product(
     value: dict[str, Any],
     *,
@@ -117,6 +104,5 @@ def _update_manifest(root: Path, key: str, item: dict[str, str]) -> None:
 __all__ = [
     "materialize_schema_comparison_product",
     "materialize_schema_product",
-    "merge_schema_comparison_products",
     "merge_schema_products",
 ]
