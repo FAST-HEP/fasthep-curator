@@ -57,7 +57,10 @@ def format_schema_table(
         max([len(headers[index]), *(len(row[index]) for row in rows)])
         for index in range(len(headers))
     ]
-    lines = [_format_row(headers, widths), _format_row(tuple("-" * w for w in widths), widths)]
+    lines = [
+        _format_row(headers, widths),
+        _format_row(tuple("-" * w for w in widths), widths),
+    ]
     lines.extend(_format_row(row, widths) for row in rows)
     return "\n".join(lines)
 

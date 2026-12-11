@@ -38,11 +38,7 @@ def test_schema_snapshot_observer_writes_partition_report(tmp_path: Path) -> Non
     )
 
     expected = (
-        tmp_path
-        / "reports"
-        / "schema"
-        / "stage_BasicVars"
-        / "events__dy__0.json"
+        tmp_path / "reports" / "schema" / "stage_BasicVars" / "events__dy__0.json"
     )
     assert result is not None
     assert result.path == str(expected)
@@ -132,7 +128,9 @@ def test_schema_snapshot_observer_accepts_metadata_only_schema(tmp_path: Path) -
     }
 
 
-def test_schema_snapshot_observer_does_not_unwrap_single_key_dict(tmp_path: Path) -> None:
+def test_schema_snapshot_observer_does_not_unwrap_single_key_dict(
+    tmp_path: Path,
+) -> None:
     result = run_schema_snapshot_observer(
         {"events": ak.Array({"x": [1]})},
         node_id="observe.dict",
@@ -148,7 +146,9 @@ def test_schema_snapshot_observer_does_not_unwrap_single_key_dict(tmp_path: Path
     assert "envelope" not in result.metadata
 
 
-def test_schema_snapshot_first_partition_mode_skips_later_partitions(tmp_path: Path) -> None:
+def test_schema_snapshot_first_partition_mode_skips_later_partitions(
+    tmp_path: Path,
+) -> None:
     result = run_schema_snapshot_observer(
         ak.Array({"x": [1]}),
         node_id="read.events",

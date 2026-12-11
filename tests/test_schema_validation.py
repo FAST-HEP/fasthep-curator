@@ -250,10 +250,13 @@ def test_root_tree_schema_rejects_non_full_mode() -> None:
 def test_root_tree_schema_marks_physical_jagged_counters(tmp_path: Path) -> None:
     root_path = tmp_path / "events.root"
     with uproot.recreate(root_path) as root_file:
-        root_file.mktree("Events", {
-            "Muon_pt": ak.Array([[1.0, 2.0], [], [3.0]]),
-            "nReal": np.array([10, 20, 30], dtype=np.int32),
-        })
+        root_file.mktree(
+            "Events",
+            {
+                "Muon_pt": ak.Array([[1.0, 2.0], [], [3.0]]),
+                "nReal": np.array([10, 20, 30], dtype=np.int32),
+            },
+        )
 
     schema = run_root_tree_schema(
         dataset="sample",
@@ -381,8 +384,12 @@ def test_compare_schemas_reports_diagnostic_differences() -> None:
 
 def test_compare_schemas_differences_do_not_fail() -> None:
     comparison = run_compare_schemas(
-        reference=_schema("legacy", {"x": {"primitive_type": "int", "shape": "scalar"}}),
-        target=_schema("fasthep", {"y": {"primitive_type": "float", "shape": "jagged"}}),
+        reference=_schema(
+            "legacy", {"x": {"primitive_type": "int", "shape": "scalar"}}
+        ),
+        target=_schema(
+            "fasthep", {"y": {"primitive_type": "float", "shape": "jagged"}}
+        ),
     )
 
     assert comparison["summary"]["only_in_reference"] == 1
@@ -391,7 +398,9 @@ def test_compare_schemas_differences_do_not_fail() -> None:
 
 def test_compare_schemas_malformed_input_fails_clearly() -> None:
     with pytest.raises(ValueError, match="Malformed reference schema input"):
-        run_compare_schemas(reference={"kind": "not_schema"}, target=_schema("target", {}))
+        run_compare_schemas(
+            reference={"kind": "not_schema"}, target=_schema("target", {})
+        )
 
 
 def test_schema_products_materialize_structured_json(tmp_path: Path) -> None:
@@ -400,7 +409,9 @@ def test_schema_products_materialize_structured_json(tmp_path: Path) -> None:
         meta: ClassVar[dict[str, str]] = {"stage_id": "SchemaFastHEPMC"}
         params: ClassVar[dict[str, Any]] = {}
 
-    schema = _schema("fasthep_mc", {"pt": {"primitive_type": "float", "shape": "scalar"}})
+    schema = _schema(
+        "fasthep_mc", {"pt": {"primitive_type": "float", "shape": "scalar"}}
+    )
     result = materialize_schema_product(
         schema,
         node=Node(),

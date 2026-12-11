@@ -78,9 +78,7 @@ def run_schema_snapshot_observer(
     fields = _extract_fields(target)
     schema_info = _metadata_schema_info(target)
     awkward_info = (
-        schema_info
-        if schema_info is not None
-        else _awkward_schema_info(target)
+        schema_info if schema_info is not None else _awkward_schema_info(target)
     )
     partition = dict(ctx.get("partition") or {})
 
@@ -119,7 +117,7 @@ def run_schema_snapshot_observer(
             "format": "json",
             "node_id": node_id,
             "fields": fields,
-            },
+        },
     )
 
 
@@ -185,7 +183,7 @@ def _strip_entry_count_prefix(type_str: str, entry_count: int | None) -> str:
         return type_str
     prefix = f"{entry_count} * "
     if type_str.startswith(prefix):
-        return type_str[len(prefix):]
+        return type_str[len(prefix) :]
     return type_str
 
 

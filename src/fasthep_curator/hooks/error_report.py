@@ -122,10 +122,7 @@ def format_node_error_context(
     lines.append(f"  impl: {error_ctx.get('impl')}")
 
     exception = dict(error_ctx.get("exception") or {})
-    lines.append(
-        "  exception: "
-        f"{exception.get('type')}: {exception.get('message')}"
-    )
+    lines.append(f"  exception: {exception.get('type')}: {exception.get('message')}")
 
     partition = dict(error_ctx.get("partition") or {})
     if partition:
