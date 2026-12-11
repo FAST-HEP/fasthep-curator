@@ -17,6 +17,7 @@ DATASET_CONTEXT_HOOK_SPEC = {
             "dataset_group",
             "dataset_is_data",
             "dataset_xs",
+            "dataset_k_factor",
             "dataset_nevents",
             "dataset_n_unskimmed_events",
             "dataset_filter_efficiency",
@@ -42,6 +43,7 @@ class DatasetContextHook(ExecutionHook):
         meta = dict(dataset.get("meta") or {})
         process = dataset.get("process", dataset.get("eventtype"))
         xs = dataset.get("xs", meta.get("xs"))
+        k_factor = dataset.get("k_factor", meta.get("k_factor"))
         n_unskimmed_events = dataset.get(
             "n_unskimmed_events",
             meta.get("n_unskimmed_events"),
@@ -62,6 +64,8 @@ class DatasetContextHook(ExecutionHook):
         ctx["dataset_is_data"] = str(process).lower() == "data"
         if xs is not None:
             ctx["dataset_xs"] = float(xs)
+        # a dataset without a k-factor is normalised as it is: the neutral value, not a missing one
+        ctx["dataset_k_factor"] = 1.0 if k_factor is None else float(k_factor)
         if n_unskimmed_events is not None:
             ctx["dataset_n_unskimmed_events"] = n_unskimmed_events
         if filter_efficiency is not None:

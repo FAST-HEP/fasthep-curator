@@ -64,6 +64,28 @@ def test_dataset_context_hook_populates_partition_context() -> None:
     assert ctx["dataset_is_data"] is True
     assert ctx["dataset_group"] == "zjets"
     assert ctx["dataset_xs"] == 1.5
+    assert ctx["dataset_k_factor"] == 1.0
+
+
+def test_dataset_context_hook_exposes_the_k_factor() -> None:
+    partition = ExecutionPartition(
+        id="events__a__0", dataset="a", file="a.root", source="events", part="0", start=0, stop=10
+    )
+    ctx = {
+        "datasets": {
+            "a": {"name": "a", "eventtype": "mc", "k_factor": 0.926},
+            "b": {"name": "b", "eventtype": "mc", "meta": {"k_factor": 1.2}},
+        }
+    }
+
+    DatasetContextHook().partition_start(partition=partition, ctx=ctx)
+    assert ctx["dataset_k_factor"] == 0.926
+
+    other = ExecutionPartition(
+        id="events__b__0", dataset="b", file="b.root", source="events", part="0", start=0, stop=10
+    )
+    DatasetContextHook().partition_start(partition=other, ctx=ctx)
+    assert ctx["dataset_k_factor"] == 1.2
 
 
 def test_error_report_hook_writes_report(tmp_path, capsys) -> None:
