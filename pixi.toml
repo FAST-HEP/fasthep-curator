@@ -18,7 +18,7 @@ codespell = "*"
 twine = "*"
 
 [pypi-dependencies]
-fasthep-flow = ">=2026.5.0"
+fasthep-flow = ">=2026.12.1"
 fasthep-curator = { path = ".", editable = true }
 vulture = ">=2.16, <3"
 deptry = ">=0.25.1, <0.26"
