@@ -12,6 +12,27 @@ stays empty.
 
 ## [Unreleased]
 
+## [2026.12.1] - 2026-12-11
+
+### Added
+
+- **observers**: Declare that the schema snapshot does not read events (2026-12-02)
+- **products**: Register schema snapshot and comparison persistence capabilities (2026-11-26)
+- **Breaking**: **specs**: Declare the execution scope of transforms without an event stream (2026-11-24)
+
+### Changed
+
+- **Breaking**: **observers**: Stop setting the artifact format on results (2026-11-26)
+- **Breaking**: **persistence**: Store schema products through flow's payload helper (2026-12-09)
+- **products**: Materialize schema products through the flow recipe (2026-12-10)
+- **Breaking**: **profiles**: Drop payload_roles and fidelity from the persistence capabilities (2026-12-09)
+- **Breaking**: **schema-snapshot**: Drop the data-envelope unwrap, the envelope block and inspected_python_type (2026-11-05)
+
+### Fixed
+
+- **products**: Refuse what JSON would change in a schema product (2026-11-26)
+- **tests**: Import context_symbols_from_plan from hepflow.compiler.stream_flow (2026-12-04)
+
 ## [2026.10.1] - 2026-10-26
 
 ### Added
