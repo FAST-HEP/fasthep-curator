@@ -27,7 +27,6 @@ dependencies = [
     "fasthep-flow >=2026.12.1",
     "awkward",
     "uproot",
-    "msgspec",
 ]
 
 [project.optional-dependencies]
