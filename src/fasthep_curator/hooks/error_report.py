@@ -6,8 +6,7 @@ import traceback
 from pathlib import Path
 from typing import Any
 
-import msgspec
-from hepflow.model.hooks import Hook, on
+from hepflow.model.hooks import Hook, HookParams, on
 
 
 def abbreviate_list(items: list[Any], *, max_items: int = 20) -> list[Any]:
@@ -155,7 +154,7 @@ def format_node_error_context(
     return "\n".join(lines)
 
 
-class ErrorReportParams(msgspec.Struct):
+class ErrorReportParams(HookParams):
     max_console_fields: int = 20
     out: str = "errors"
 

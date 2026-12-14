@@ -4,11 +4,10 @@ import warnings
 from contextlib import contextmanager
 from typing import Any
 
-import msgspec
-from hepflow.model.hooks import Hook, on
+from hepflow.model.hooks import Hook, HookParams, on
 
 
-class WarningCaptureParams(msgspec.Struct):
+class WarningCaptureParams(HookParams):
     always: bool = True
 
 
