@@ -5,20 +5,13 @@ import time
 from pathlib import Path
 from typing import Any
 
-from hepflow.model.hooks import ExecutionHook
-
-RESOURCE_USAGE_HOOK_SPEC = {
-    "name": "hep.resource_usage",
-    "kind": "hook",
-    "version": "1.0",
-    "lifecycle": {"events": ["partition_start", "partition_end"]},
-}
+from hepflow.model.hooks import Hook, on
 
 _PROC_STATUS = Path("/proc/self/status")
 _PROC_CLEAR_REFS = Path("/proc/self/clear_refs")
 
 
-class ResourceUsageHook(ExecutionHook):
+class ResourceUsageHook(Hook):
     """Record wall time, CPU time and peak memory of every partition.
 
     ``max_rss_mb`` is the peak resident set size while the partition ran. It is
@@ -29,12 +22,14 @@ class ResourceUsageHook(ExecutionHook):
     """
 
     name = "hep.resource_usage"
+    mode = "observe"
 
-    def __init__(self, **params: Any) -> None:
-        super().__init__(**params)
+    def __init__(self, params: Any = None) -> None:
+        super().__init__(params)
         self.records: list[dict[str, Any]] = []
         self._started: dict[str, dict[str, Any]] = {}
 
+    @on("run.partition_start")
     def partition_start(self, *, partition, ctx: dict[str, Any]) -> None:
         del ctx
         usage = resource.getrusage(resource.RUSAGE_SELF)
@@ -45,6 +40,7 @@ class ResourceUsageHook(ExecutionHook):
             "peak_reset": _reset_peak_rss(),
         }
 
+    @on("run.partition_end")
     def partition_end(self, *, partition, ctx: dict[str, Any], value_store) -> None:
         del value_store
         partition_id = _partition_id(partition)

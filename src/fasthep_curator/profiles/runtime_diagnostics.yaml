@@ -1,6 +1,6 @@
-execution_hooks:
+hooks:
   - kind: hep.error_report
-    events: [on_node_error]
+    events: [run.on_node_error]
 
   - kind: hep.warning_capture
-    events: [around_node]
+    events: [run.around_node]

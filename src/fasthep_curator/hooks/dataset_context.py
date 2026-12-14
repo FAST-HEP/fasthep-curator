@@ -2,33 +2,27 @@ from __future__ import annotations
 
 from typing import Any
 
-from hepflow.model.hooks import ExecutionHook
-
-DATASET_CONTEXT_HOOK_SPEC = {
-    "name": "hep.dataset_context",
-    "kind": "hook",
-    "version": "1.0",
-    "lifecycle": {"events": ["partition_start"]},
-    "result": {
-        "context": [
-            "dataset",
-            "dataset_name",
-            "dataset_eventtype",
-            "dataset_group",
-            "dataset_is_data",
-            "dataset_xs",
-            "dataset_k_factor",
-            "dataset_nevents",
-            "dataset_n_unskimmed_events",
-            "dataset_filter_efficiency",
-        ],
-    },
-}
+from hepflow.model.hooks import Hook, on
 
 
-class DatasetContextHook(ExecutionHook):
+class DatasetContextHook(Hook):
+    """Augment: adds the dataset and its metadata to the context at the start of a partition."""
+
     name = "hep.dataset_context"
+    mode = "augment"
+    provides_context = (
+        "dataset",
+        "dataset_name",
+        "dataset_eventtype",
+        "dataset_group",
+        "dataset_is_data",
+        "dataset_xs",
+        "dataset_nevents",
+        "dataset_n_unskimmed_events",
+        "dataset_filter_efficiency",
+    )
 
+    @on("run.partition_start")
     def partition_start(self, *, partition, ctx: dict[str, Any]) -> None:
         if partition is None:
             return
