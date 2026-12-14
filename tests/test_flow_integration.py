@@ -55,7 +55,7 @@ def test_compile_merges_curator_registry_and_profiles(tmp_path: Path) -> None:
         "fasthep_curator.observers.schema_snapshot:run_schema_snapshot_observer"
     )
     assert "hep.dataset_context" in plan.registry["hooks"]
-    assert {hook["kind"] for hook in plan.execution_hooks} == {
+    assert {hook["kind"] for hook in plan.hooks} == {
         "hep.dataset_context",
         "hep.error_report",
         "hep.warning_capture",

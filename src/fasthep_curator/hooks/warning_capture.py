@@ -4,23 +4,27 @@ import warnings
 from contextlib import contextmanager
 from typing import Any
 
-from hepflow.model.hooks import ExecutionHook
-
-WARNING_CAPTURE_HOOK_SPEC = {
-    "name": "hep.warning_capture",
-    "kind": "hook",
-    "version": "1.0",
-    "lifecycle": {"events": ["around_node", "run_end"]},
-}
+import msgspec
+from hepflow.model.hooks import Hook, on
 
 
-class WarningCaptureHook(ExecutionHook):
+class WarningCaptureParams(msgspec.Struct):
+    always: bool = True
+
+
+class WarningCaptureHook(Hook):
+    """Augment: collects the warnings of every node into ``ctx["_warnings"]``."""
+
     name = "hep.warning_capture"
+    mode = "augment"
+    Params = WarningCaptureParams
 
-    def __init__(self, *, always: bool = True) -> None:
-        self.always = bool(always)
+    def __init__(self, params: WarningCaptureParams | None = None) -> None:
+        super().__init__(params)
+        self.always = True if params is None else params.always
         self.records: list[dict[str, Any]] = []
 
+    @on("run.around_node")
     @contextmanager
     def around_node(self, *, node, inputs: dict[str, Any], ctx: dict[str, Any]):
         del inputs
@@ -49,6 +53,7 @@ class WarningCaptureHook(ExecutionHook):
             self.records.append(record)
             ctx.setdefault("_warnings", []).append(record)
 
+    @on("run.end")
     def run_end(self, *, plan, ctx: dict[str, Any], summary: dict[str, Any]) -> None:
         del plan, ctx
         summary.setdefault("warnings", list(self.records))

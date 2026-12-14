@@ -5,31 +5,28 @@ import warnings
 
 import awkward as ak
 import pytest
+from hepflow.compiler.hook_bindings import resolve_hook_bindings
 from hepflow.compiler.stream_flow import context_symbols_from_plan
 from hepflow.model.plan import ExecutionNode, ExecutionPartition, ExecutionPlan
 from hepflow.runtime.hooks.manager import HookManager
 
 from fasthep_curator.hooks.dataset_context import DatasetContextHook
-from fasthep_curator.hooks.error_report import ErrorReportHook
+from fasthep_curator.hooks.error_report import ErrorReportHook, ErrorReportParams
 from fasthep_curator.hooks.resource_usage import ResourceUsageHook
 from fasthep_curator.hooks.warning_capture import WarningCaptureHook
 
 CURATOR_HOOK_REGISTRY = {
     "hooks": {
         "hep.dataset_context": {
-            "spec": "fasthep_curator.hooks.dataset_context:DATASET_CONTEXT_HOOK_SPEC",
             "impl": "fasthep_curator.hooks.dataset_context:DatasetContextHook",
         },
         "hep.error_report": {
-            "spec": "fasthep_curator.hooks.error_report:ERROR_REPORT_HOOK_SPEC",
             "impl": "fasthep_curator.hooks.error_report:ErrorReportHook",
         },
         "hep.resource_usage": {
-            "spec": "fasthep_curator.hooks.resource_usage:RESOURCE_USAGE_HOOK_SPEC",
             "impl": "fasthep_curator.hooks.resource_usage:ResourceUsageHook",
         },
         "hep.warning_capture": {
-            "spec": "fasthep_curator.hooks.warning_capture:WARNING_CAPTURE_HOOK_SPEC",
             "impl": "fasthep_curator.hooks.warning_capture:WarningCaptureHook",
         },
     }
@@ -69,7 +66,13 @@ def test_dataset_context_hook_populates_partition_context() -> None:
 
 def test_dataset_context_hook_exposes_the_k_factor() -> None:
     partition = ExecutionPartition(
-        id="events__a__0", dataset="a", file="a.root", source="events", part="0", start=0, stop=10
+        id="events__a__0",
+        dataset="a",
+        file="a.root",
+        source="events",
+        part="0",
+        start=0,
+        stop=10,
     )
     ctx = {
         "datasets": {
@@ -82,7 +85,13 @@ def test_dataset_context_hook_exposes_the_k_factor() -> None:
     assert ctx["dataset_k_factor"] == 0.926
 
     other = ExecutionPartition(
-        id="events__b__0", dataset="b", file="b.root", source="events", part="0", start=0, stop=10
+        id="events__b__0",
+        dataset="b",
+        file="b.root",
+        source="events",
+        part="0",
+        start=0,
+        stop=10,
     )
     DatasetContextHook().partition_start(partition=other, ctx=ctx)
     assert ctx["dataset_k_factor"] == 1.2
@@ -96,7 +105,7 @@ def test_error_report_hook_writes_report(tmp_path, capsys) -> None:
         impl="hep.define",
         outputs={"stream": "event_stream"},
     )
-    hook = ErrorReportHook(max_console_fields=3)
+    hook = ErrorReportHook(ErrorReportParams(max_console_fields=3))
 
     hook.on_node_error(
         node=node,
@@ -145,41 +154,52 @@ def test_warning_capture_hook_records_warning() -> None:
     assert ctx["_warnings"] == hook.records
 
 
-def test_hook_manager_loads_curator_hooks_and_validates_events() -> None:
-    plan = ExecutionPlan(
+def _plan(*bindings: dict) -> ExecutionPlan:
+    return ExecutionPlan(
         registry=CURATOR_HOOK_REGISTRY,
-        execution_hooks=[
-            {"kind": "hep.dataset_context", "events": ["partition_start"]},
-            {"kind": "hep.warning_capture", "events": ["around_node"]},
-        ],
+        hooks=resolve_hook_bindings(
+            list(bindings), registry_cfg=CURATOR_HOOK_REGISTRY, node_ids=[]
+        ),
+    )
+
+
+def test_hook_manager_loads_curator_hooks_and_validates_events() -> None:
+    plan = _plan(
+        {"kind": "hep.dataset_context", "events": ["run.partition_start"]},
+        {"kind": "hep.warning_capture", "events": ["run.around_node"]},
     )
 
     manager = HookManager.from_plan(plan)
 
-    assert len(manager.hooks) == 2
+    assert [binding.mode for binding in manager.hooks] == ["augment", "augment"]
 
-    invalid = ExecutionPlan(
-        registry=CURATOR_HOOK_REGISTRY,
-        execution_hooks=[
-            {"kind": "hep.dataset_context", "events": ["before_node"]},
-        ],
+    with pytest.raises(ValueError, match=r"hep.dataset_context.*run.before_node"):
+        _plan({"kind": "hep.dataset_context", "events": ["run.before_node"]})
+
+
+def test_curator_hook_modes_and_defaults_come_from_the_classes() -> None:
+    plan = _plan(
+        {"kind": "hep.dataset_context"},
+        {"kind": "hep.error_report"},
+        {"kind": "hep.resource_usage"},
+        {"kind": "hep.warning_capture", "params": {"always": False}},
     )
-    with pytest.raises(
-        ValueError,
-        match=r"Hook hep.dataset_context does not support event before_node",
-    ):
-        HookManager.from_plan(invalid)
+
+    assert {b["kind"]: b["mode"] for b in plan.hooks} == {
+        "hep.dataset_context": "augment",
+        "hep.error_report": "augment",
+        "hep.resource_usage": "observe",
+        "hep.warning_capture": "augment",
+    }
+    params = {b["kind"]: b["params"] for b in plan.hooks}
+    assert params["hep.error_report"] == {"max_console_fields": 20, "out": "errors"}
+    assert params["hep.warning_capture"] == {"always": False}
+    with pytest.raises(ValueError, match=r"hep.warning_capture.*'sometimes'"):
+        _plan({"kind": "hep.warning_capture", "params": {"sometimes": True}})
 
 
 def test_dataset_context_results_are_data_flow_context_symbols() -> None:
-    plan = ExecutionPlan(
-        registry=CURATOR_HOOK_REGISTRY,
-        execution_hooks=[
-            {"kind": "hep.dataset_context", "events": ["partition_start"]},
-        ],
-    )
-
-    symbols = context_symbols_from_plan(plan)
+    symbols = context_symbols_from_plan(_plan({"kind": "hep.dataset_context"}))
 
     assert "dataset_name" in symbols
     assert "dataset_is_data" in symbols
@@ -232,7 +252,9 @@ def test_resource_usage_hook_results_reach_usage_summary() -> None:
         start=0,
         stop=10,
     )
-    manager = HookManager([(ResourceUsageHook(), {"partition_start", "partition_end"})])
+    manager = HookManager(
+        [(ResourceUsageHook(), {"run.partition_start", "run.partition_end"})]
+    )
     ctx: dict = {}
 
     manager.partition_start(partition=partition, ctx=ctx)

@@ -6,14 +6,8 @@ import traceback
 from pathlib import Path
 from typing import Any
 
-from hepflow.model.hooks import ExecutionHook
-
-ERROR_REPORT_HOOK_SPEC = {
-    "name": "hep.error_report",
-    "kind": "hook",
-    "version": "1.0",
-    "lifecycle": {"events": ["on_node_error"]},
-}
+import msgspec
+from hepflow.model.hooks import Hook, on
 
 
 def abbreviate_list(items: list[Any], *, max_items: int = 20) -> list[Any]:
@@ -161,18 +155,19 @@ def format_node_error_context(
     return "\n".join(lines)
 
 
-class ErrorReportHook(ExecutionHook):
+class ErrorReportParams(msgspec.Struct):
+    max_console_fields: int = 20
+    out: str = "errors"
+
+
+class ErrorReportHook(Hook):
+    """Augment: records the node error in ``ctx["errors"]``, writes a report and prints it."""
+
     name = "hep.error_report"
+    mode = "augment"
+    Params = ErrorReportParams
 
-    def __init__(
-        self,
-        *,
-        max_console_fields: int = 20,
-        out: str = "errors",
-    ) -> None:
-        self.max_console_fields = int(max_console_fields)
-        self.out = str(out)
-
+    @on("run.on_node_error")
     def on_node_error(
         self,
         *,
@@ -193,13 +188,13 @@ class ErrorReportHook(ExecutionHook):
             error_path = write_node_error_report(
                 error_context=error_ctx,
                 ctx=ctx,
-                out=self.out,
+                out=self.params.out,
             )
         except Exception as report_exc:
             print(f"Failed to write error report: {report_exc}")  # noqa: T201
         message = format_node_error_context(
             error_ctx,
             error_path=error_path,
-            max_console_fields=self.max_console_fields,
+            max_console_fields=self.params.max_console_fields,
         )
         print(message)  # noqa: T201
