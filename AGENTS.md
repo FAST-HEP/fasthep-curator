@@ -13,8 +13,8 @@ This repository owns:
   reading full event payloads;
 - schema snapshots, schema formatting, schema comparison, and validation
   operations;
-- Flow extension profiles for diagnostics, dataset context, observers, compile
-  hooks, transforms, and product handlers;
+- Flow extension profiles for diagnostics, dataset context, observe
+  hooks, compile hooks, transforms, and product handlers;
 - runtime diagnostics such as captured warnings, structured error reports, and
   dataset context evidence;
 - provenance and environment/resource evidence emitted by curator extensions.
@@ -31,7 +31,7 @@ This repository does not own:
 ## Extension Boundaries
 
 Curator integrates with `fasthep-flow` through public extension contracts:
-profiles, registry entries, observers, runtime and compile hooks (`Hook` classes), transforms,
+profiles, registry entries, runtime, compile and node-bound `observe` hooks (`Hook` classes), transforms,
 and product handlers. Package code should use those contracts rather than
 importing Flow compiler or runtime internals.
 
@@ -49,8 +49,8 @@ formatting in its metadata contracts.
   tree metadata inspection.
 - `src/fasthep_curator/hooks/` - dataset context, warning capture, error
   report and resource usage (wall/CPU time, peak RSS per partition) runtime
-  hooks.
-- `src/fasthep_curator/observers/` - branch and schema snapshot observers.
+  hooks, and the `observe` hooks bound to nodes with `at:` (`branches`,
+  `schema_snapshot`).
 - `src/fasthep_curator/operations/schema_validation.py` - registry operations
   for root-tree schema inspection and schema comparison.
 - `src/fasthep_curator/products/` - product-handler package.
@@ -62,7 +62,7 @@ formatting in its metadata contracts.
   diagnostics and resource measurement profiles.
 - `tests/test_schema_validation.py` - schema API, formatting, operation, and
   comparison coverage.
-- `tests/test_schema_snapshot.py` - observer and schema snapshot product tests.
+- `tests/test_schema_snapshot.py` - schema snapshot hook and report tests.
 - `tests/test_root_tree_metadata_hook.py` - `dataset_metadata.root_tree` hook (`compile.after_datasets`).
 - `tests/test_hooks.py` - runtime hook behaviour and diagnostics.
 - `tests/test_flow_integration.py` and `tests/test_imports_and_profiles.py` -
@@ -79,7 +79,7 @@ Tests: `tests/test_product_persistence.py`. Limits: values JSON would change
 (tuples, non-string keys such as an int key in a dataset `meta`, NaN or inf) are refused, and
 Flow persists only partition-boundary products: a schema transform that is a global side
 product (no source, or run once and seeded into every partition) is listed as `not persisted:
-global side product`, and the `hep.schema_snapshot` observer (kind `report`) does not use
+global side product`, and the `hep.schema_snapshot` hook does not use
 these capabilities.
 
 `pixi.toml` defines a `docs` task for future Sphinx documentation, but this
@@ -142,7 +142,7 @@ unless a compatibility check specifically needs another Python version.
 
 - Schema API, filters, deterministic formatting, and comparisons:
   `pixi run pytest tests/test_schema_validation.py`.
-- Schema snapshot observers and output structure:
+- Schema snapshot hook and output structure:
   `pixi run pytest tests/test_schema_snapshot.py`.
 - ROOT tree metadata compile hooks:
   `pixi run pytest tests/test_root_tree_metadata_hook.py`.

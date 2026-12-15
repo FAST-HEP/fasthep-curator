@@ -5,52 +5,11 @@ from pathlib import Path
 from typing import Any
 
 import awkward as ak
+from hepflow.model.hooks import Hook, HookParams, default_node_output, on
 from hepflow.model.io import OutputResult
 
-SCHEMA_SNAPSHOT_OBSERVER_SPEC = {
-    "name": "hep.schema_snapshot",
-    "kind": "observer",
-    "version": "2.0",
-    "input": {
-        "name": "target",
-        "kind": "any",
-        "required": True,
-        # Reads the schema of the target, never its events, so a source that feeds
-        # only observers like this one can read metadata only.
-        "reads_events": False,
-    },
-    "params": {
-        "out": {
-            "type": "string",
-            "required": False,
-            "default": "schema",
-        },
-        "node_id": {
-            "type": "string",
-            "required": True,
-        },
-        "format": {
-            "type": "string",
-            "required": False,
-            "default": "json",
-            "allowed": ["json"],
-        },
-        "mode": {
-            "type": "string",
-            "required": False,
-            "default": "partition",
-            "allowed": ["partition", "first_partition"],
-        },
-    },
-    "result": {
-        "kind": "report",
-        "default_output_family": "reports/schema",
-        "description": "Runtime schema snapshot report.",
-    },
-}
 
-
-def run_schema_snapshot_observer(
+def write_schema_snapshot(
     target: Any,
     *,
     node_id: str,
@@ -224,3 +183,51 @@ def _resolve_output_path(
     if partition_id:
         return report_root / safe_node_id / f"{partition_id}.json"
     return report_root / f"{safe_node_id}.json"
+
+
+class SchemaSnapshotParams(HookParams):
+    out: str = "schema"
+    format: str = "json"
+    mode: str = "partition"
+    path: str | None = None
+
+
+class SchemaSnapshot(Hook):
+    """Observe: write the schema of each node it is bound to (``at:``), per partition.
+
+    It reads the structure of the node's output and never its events, so a source that feeds
+    only hooks like this one is read for metadata only.
+    """
+
+    name = "hep.schema_snapshot"
+    scopes = ("node",)
+    reads_data = False
+    provides_artifacts = ("schema",)
+    Params = SchemaSnapshotParams
+
+    def __init__(self, params: SchemaSnapshotParams | None = None) -> None:
+        super().__init__(params)
+        self.reports: list[dict[str, Any]] = []
+
+    @on("run.after_node")
+    def after(self, *, node: Any, outputs: Any, ctx: Any, **_: Any) -> None:
+        result = write_schema_snapshot(
+            default_node_output(node, outputs),
+            node_id=str(node.id),
+            out=self.params.out,
+            format=self.params.format,
+            mode=self.params.mode,
+            path=self.params.path,
+            ctx=dict(ctx),
+        )
+        if result is not None:
+            self.reports.append(
+                {
+                    "node": str(node.id),
+                    "path": result.path,
+                    "fields": result.metadata["fields"],
+                }
+            )
+
+    def results(self) -> dict[str, Any]:
+        return {"reports": list(self.reports)}
