@@ -37,11 +37,8 @@ def test_load_hook_and_observer_objects() -> None:
     observer_impl = load_object(
         "fasthep_curator.observers.schema_snapshot:run_schema_snapshot_observer"
     )
-    compile_hook_spec = load_object(
-        "fasthep_curator.compile_hooks.root_tree_metadata:ROOT_TREE_DATASET_METADATA_SPEC"
-    )
     compile_hook_impl = load_object(
-        "fasthep_curator.compile_hooks.root_tree_metadata:inspect_root_tree_datasets"
+        "fasthep_curator.compile_hooks.root_tree_metadata:RootTreeMetadata"
     )
 
     description = describe_hook(hook_impl)
@@ -52,10 +49,10 @@ def test_load_hook_and_observer_objects() -> None:
     assert observer_spec["name"] == "hep.schema_snapshot"
     assert observer_spec["input"]["reads_events"] is False
     assert callable(observer_impl)
-    assert compile_hook_spec["kind"] == "compile_hook"
-    assert compile_hook_spec["lifecycle"]["when"] == "after_datasets"
-    assert compile_hook_spec["result"]["artifacts"] == ["dataset_metadata"]
-    assert callable(compile_hook_impl)
+    compile_description = describe_hook(compile_hook_impl)
+    assert compile_description.name == "dataset_metadata.root_tree"
+    assert compile_description.events == ("compile.after_datasets",)
+    assert compile_description.provides_artifacts == ("dataset_metadata",)
 
 
 def test_flow_loads_qualified_curator_profiles(tmp_path) -> None:
@@ -73,7 +70,8 @@ def test_flow_loads_qualified_curator_profiles(tmp_path) -> None:
     )
 
     assert "hep.dataset_context" in registry["registry"]["hooks"]
-    assert "dataset_metadata.root_tree" in registry["registry"]["compile_hooks"]
+    assert "dataset_metadata.root_tree" in registry["registry"]["hooks"]
+    assert registry["hooks"] == [{"kind": "dataset_metadata.root_tree"}]
     assert context["hooks"] == [
         {"kind": "hep.dataset_context", "events": ["run.partition_start"]}
     ]

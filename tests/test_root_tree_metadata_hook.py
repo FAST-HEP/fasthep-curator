@@ -6,7 +6,7 @@ from typing import Any
 
 import pytest
 from hepflow.build_layout import BuildPaths
-from hepflow.compiler.compile_hooks import CompileHookContext
+from hepflow.compiler.hooks.model import CompileHookContext
 
 from fasthep_curator.compile_hooks.root_tree_metadata import (
     inspect_root_tree_datasets,

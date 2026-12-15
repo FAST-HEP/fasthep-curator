@@ -31,7 +31,7 @@ This repository does not own:
 ## Extension Boundaries
 
 Curator integrates with `fasthep-flow` through public extension contracts:
-profiles, registry entries, observers, runtime hooks, compile hooks, transforms,
+profiles, registry entries, observers, runtime and compile hooks (`Hook` classes), transforms,
 and product handlers. Package code should use those contracts rather than
 importing Flow compiler or runtime internals.
 
@@ -63,7 +63,7 @@ formatting in its metadata contracts.
 - `tests/test_schema_validation.py` - schema API, formatting, operation, and
   comparison coverage.
 - `tests/test_schema_snapshot.py` - observer and schema snapshot product tests.
-- `tests/test_root_tree_metadata_hook.py` - compile-hook metadata inspection.
+- `tests/test_root_tree_metadata_hook.py` - `dataset_metadata.root_tree` hook (`compile.after_datasets`).
 - `tests/test_hooks.py` - runtime hook behaviour and diagnostics.
 - `tests/test_flow_integration.py` and `tests/test_imports_and_profiles.py` -
   Flow/profile registration integration.

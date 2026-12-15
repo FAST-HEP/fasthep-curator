@@ -9,6 +9,9 @@ registry:
       impl: fasthep_curator.observers.schema_snapshot:run_schema_snapshot_observer
 
   hooks:
+    dataset_metadata.root_tree:
+      impl: fasthep_curator.compile_hooks.root_tree_metadata:RootTreeMetadata
+
     hep.dataset_context:
       impl: fasthep_curator.hooks.dataset_context:DatasetContextHook
 
@@ -21,10 +24,6 @@ registry:
     hep.warning_capture:
       impl: fasthep_curator.hooks.warning_capture:WarningCaptureHook
 
-  compile_hooks:
-    dataset_metadata.root_tree:
-      spec: fasthep_curator.compile_hooks.root_tree_metadata:ROOT_TREE_DATASET_METADATA_SPEC
-      impl: fasthep_curator.compile_hooks.root_tree_metadata:inspect_root_tree_datasets
 
   transforms:
     curator.root_tree_schema:
@@ -63,3 +62,6 @@ registry:
             # never changed.
             save: fasthep_curator.products.persistence:save_json_value
             load: fasthep_curator.products.persistence:load_json_value
+
+hooks:
+  - kind: dataset_metadata.root_tree

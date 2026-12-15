@@ -4,15 +4,33 @@ import warnings
 from typing import Any
 
 import uproot
+from hepflow.model.hooks import Hook, HookParams, on
 
-ROOT_TREE_DATASET_METADATA_SPEC = {
-    "name": "dataset_metadata.root_tree",
-    "kind": "compile_hook",
-    "version": "1.0",
-    "lifecycle": {"when": "after_datasets"},
-    "input": {"artifacts": ["datasets", "sources"]},
-    "result": {"artifacts": ["dataset_metadata"]},
-}
+
+class RootTreeMetadataParams(HookParams):
+    total_entries_source: str | None = "nevents"
+    add_per_file: bool = False
+    max_files_warn: int = 100
+
+
+class RootTreeMetadata(Hook):
+    """Augment: records the entry counts of the declared ROOT datasets as ``dataset_metadata``."""
+
+    name = "dataset_metadata.root_tree"
+    mode = "augment"
+    scopes = ("dataset", "run")
+    provides_artifacts = ("dataset_metadata",)
+    Params = RootTreeMetadataParams
+
+    @on("compile.after_datasets")
+    def inspect(self, *, ctx: Any) -> dict[str, Any]:
+        params = self.params
+        return inspect_root_tree_datasets(
+            ctx,
+            total_entries_source=params.total_entries_source,
+            add_per_file=params.add_per_file,
+            max_files_warn=params.max_files_warn,
+        )
 
 
 def inspect_root_tree_datasets(

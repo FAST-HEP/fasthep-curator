@@ -9,7 +9,7 @@ import pytest
 import yaml
 from hepflow.api import compile_workflow_file
 from hepflow.build_layout import BuildPaths
-from hepflow.compiler.compile_hooks import CompileHookContext
+from hepflow.compiler.hooks.model import CompileHookContext
 from hepflow.compiler.hooks.runner import run_phase_hooks
 
 
@@ -56,6 +56,8 @@ def test_compile_merges_curator_registry_and_profiles(tmp_path: Path) -> None:
     )
     assert "hep.dataset_context" in plan.registry["hooks"]
     assert {hook["kind"] for hook in plan.hooks} == {
+        "flow.software",
+        "dataset_metadata.root_tree",
         "hep.dataset_context",
         "hep.error_report",
         "hep.warning_capture",
@@ -122,13 +124,15 @@ def test_registry_params_reach_the_metadata_hook(tmp_path: Path) -> None:
     )
 
     def run(params: dict[str, Any]) -> dict[str, Any]:
-        registry = copy.deepcopy(plan.registry)
-        registry["compile_hooks"]["dataset_metadata.root_tree"]["params"] = params
-        return run_phase_hooks(registry=registry, context=ctx, when="after_datasets")
+        bound = copy.deepcopy(plan)
+        for binding in bound.hooks:
+            if binding["kind"] == "dataset_metadata.root_tree":
+                binding["params"] = params
+        return run_phase_hooks(plan=bound, context=ctx, when="after_datasets")
 
     # Reading is forced by ``total_entries_source: null``; the file is missing.
     with pytest.raises(RuntimeError, match="Failed to inspect ROOT dataset metadata"):
         run({"total_entries_source": None})
-    with pytest.raises(RuntimeError, match="total_entry_source"):
+    with pytest.raises(Exception, match="total_entry_source"):
         run({"total_entry_source": "nevents"})
     assert run({})["dataset_metadata"]["datasets"]["ds"]["total_entries"] == 50
