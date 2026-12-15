@@ -36,10 +36,11 @@ def test_compile_merges_curator_registry_and_profiles(tmp_path: Path) -> None:
                 "stream_type": "event_stream",
             },
         },
-        "observers": [
+        "hooks": [
             {
                 "kind": "hep.schema_snapshot",
-                "at": "read.events",
+                "scope": "node",
+                "at": ["read.events"],
                 "params": {"out": "schema"},
             }
         ],
@@ -51,8 +52,8 @@ def test_compile_merges_curator_registry_and_profiles(tmp_path: Path) -> None:
 
     plan = compile_workflow_file(workflow_path, outdir=tmp_path / "build")
 
-    assert plan.registry["observers"]["hep.schema_snapshot"]["impl"] == (
-        "fasthep_curator.observers.schema_snapshot:run_schema_snapshot_observer"
+    assert plan.registry["hooks"]["hep.schema_snapshot"]["impl"] == (
+        "fasthep_curator.hooks.schema_snapshot:SchemaSnapshot"
     )
     assert "hep.dataset_context" in plan.registry["hooks"]
     assert {hook["kind"] for hook in plan.hooks} == {
@@ -61,6 +62,7 @@ def test_compile_merges_curator_registry_and_profiles(tmp_path: Path) -> None:
         "hep.dataset_context",
         "hep.error_report",
         "hep.warning_capture",
+        "hep.schema_snapshot",
     }
 
 

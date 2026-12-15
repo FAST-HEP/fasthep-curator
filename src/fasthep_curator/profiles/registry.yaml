@@ -1,14 +1,11 @@
 registry:
-  observers:
+  hooks:
     hep.branches:
-      spec: fasthep_curator.observers.branches:BRANCHES_OBSERVER_SPEC
-      impl: fasthep_curator.observers.branches:run_branches_observer
+      impl: fasthep_curator.hooks.branches:Branches
 
     hep.schema_snapshot:
-      spec: fasthep_curator.observers.schema_snapshot:SCHEMA_SNAPSHOT_OBSERVER_SPEC
-      impl: fasthep_curator.observers.schema_snapshot:run_schema_snapshot_observer
+      impl: fasthep_curator.hooks.schema_snapshot:SchemaSnapshot
 
-  hooks:
     dataset_metadata.root_tree:
       impl: fasthep_curator.compile_hooks.root_tree_metadata:RootTreeMetadata
 

@@ -29,14 +29,9 @@ def test_load_profile_resources() -> None:
     assert "hep.resource_usage" in _profile_text("resource_usage.yaml")
 
 
-def test_load_hook_and_observer_objects() -> None:
+def test_load_hook_objects() -> None:
     hook_impl = load_object("fasthep_curator.hooks.dataset_context:DatasetContextHook")
-    observer_spec = load_object(
-        "fasthep_curator.observers.schema_snapshot:SCHEMA_SNAPSHOT_OBSERVER_SPEC"
-    )
-    observer_impl = load_object(
-        "fasthep_curator.observers.schema_snapshot:run_schema_snapshot_observer"
-    )
+    snapshot_impl = load_object("fasthep_curator.hooks.schema_snapshot:SchemaSnapshot")
     compile_hook_impl = load_object(
         "fasthep_curator.compile_hooks.root_tree_metadata:RootTreeMetadata"
     )
@@ -46,9 +41,12 @@ def test_load_hook_and_observer_objects() -> None:
     assert description.events == ("run.partition_start",)
     assert "dataset_name" in description.provides_context
     assert callable(hook_impl)
-    assert observer_spec["name"] == "hep.schema_snapshot"
-    assert observer_spec["input"]["reads_events"] is False
-    assert callable(observer_impl)
+    snapshot = describe_hook(snapshot_impl)
+    assert snapshot.name == "hep.schema_snapshot"
+    assert snapshot.mode == "observe"
+    assert snapshot.scopes == ("node",)
+    assert snapshot.events == ("run.after_node",)
+    assert snapshot.reads_data is False
     compile_description = describe_hook(compile_hook_impl)
     assert compile_description.name == "dataset_metadata.root_tree"
     assert compile_description.events == ("compile.after_datasets",)

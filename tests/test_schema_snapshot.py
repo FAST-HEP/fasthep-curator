@@ -3,10 +3,15 @@ from __future__ import annotations
 import json
 from dataclasses import dataclass
 from pathlib import Path
+from types import SimpleNamespace
 
 import awkward as ak
 
-from fasthep_curator.observers.schema_snapshot import run_schema_snapshot_observer
+from fasthep_curator.hooks.schema_snapshot import (
+    SchemaSnapshot,
+    SchemaSnapshotParams,
+    write_schema_snapshot,
+)
 
 
 @dataclass(frozen=True)
@@ -16,10 +21,10 @@ class FakeMetadataSchema:
     entry_count: int | None
 
 
-def test_schema_snapshot_observer_writes_partition_report(tmp_path: Path) -> None:
+def test_schema_snapshot_writes_partition_report(tmp_path: Path) -> None:
     target = ak.Array({"Muon_Pt": [[1.0]], "NIsoMuon": [1]})
 
-    result = run_schema_snapshot_observer(
+    result = write_schema_snapshot(
         target,
         node_id="stage.BasicVars",
         out="schema",
@@ -56,11 +61,11 @@ def test_schema_snapshot_observer_writes_partition_report(tmp_path: Path) -> Non
     assert "awkward_type_full" not in report
 
 
-def test_schema_snapshot_observer_writes_multiple_partition_reports(
+def test_schema_snapshot_writes_multiple_partition_reports(
     tmp_path: Path,
 ) -> None:
     for partition_id in ["events__dy__0", "events__dy__1"]:
-        run_schema_snapshot_observer(
+        write_schema_snapshot(
             {"events": ak.Array({"Muon_Pt": [[1.0]], "NIsoMuon": [1]})},
             node_id="stage.BasicVars",
             out="schema",
@@ -79,10 +84,10 @@ def test_schema_snapshot_observer_writes_multiple_partition_reports(
     assert all("schema/schema" not in path.as_posix() for path in reports)
 
 
-def test_schema_snapshot_observer_custom_out_is_relative_to_schema_root(
+def test_schema_snapshot_custom_out_is_relative_to_schema_root(
     tmp_path: Path,
 ) -> None:
-    result = run_schema_snapshot_observer(
+    result = write_schema_snapshot(
         {"events": ak.Array({"Muon_Pt": [[1.0]]})},
         node_id="stage.BasicVars",
         out="debug",
@@ -104,14 +109,14 @@ def test_schema_snapshot_observer_custom_out_is_relative_to_schema_root(
     assert result.path == str(expected)
 
 
-def test_schema_snapshot_observer_accepts_metadata_only_schema(tmp_path: Path) -> None:
+def test_schema_snapshot_accepts_metadata_only_schema(tmp_path: Path) -> None:
     target = FakeMetadataSchema(
         fields=["Muon_pt", "Muon_eta"],
         awkward_type={"Muon_pt": "float[]", "Muon_eta": "float[]"},
         entry_count=1000,
     )
 
-    result = run_schema_snapshot_observer(
+    result = write_schema_snapshot(
         target,
         node_id="read.events",
         out="schema",
@@ -128,10 +133,10 @@ def test_schema_snapshot_observer_accepts_metadata_only_schema(tmp_path: Path) -
     }
 
 
-def test_schema_snapshot_observer_does_not_unwrap_single_key_dict(
+def test_schema_snapshot_does_not_unwrap_single_key_dict(
     tmp_path: Path,
 ) -> None:
-    result = run_schema_snapshot_observer(
+    result = write_schema_snapshot(
         {"events": ak.Array({"x": [1]})},
         node_id="observe.dict",
         out="schema",
@@ -149,7 +154,7 @@ def test_schema_snapshot_observer_does_not_unwrap_single_key_dict(
 def test_schema_snapshot_first_partition_mode_skips_later_partitions(
     tmp_path: Path,
 ) -> None:
-    result = run_schema_snapshot_observer(
+    result = write_schema_snapshot(
         ak.Array({"x": [1]}),
         node_id="read.events",
         mode="first_partition",
@@ -163,3 +168,40 @@ def test_schema_snapshot_first_partition_mode_skips_later_partitions(
 
     assert result is None
     assert not list(tmp_path.rglob("*.json"))
+
+
+def test_the_hook_writes_a_report_for_the_node_it_is_bound_to(tmp_path: Path) -> None:
+    hook = SchemaSnapshot(SchemaSnapshotParams(out="schema"))
+    node = SimpleNamespace(id="stage.Selection", outputs={"stream": "event_stream"})
+    outputs = ak.Array({"Muon_Pt": [[1.0]], "NIsoMuon": [1]})
+
+    hook.after(node=node, outputs=outputs, ctx={"outdir": str(tmp_path)})
+
+    report = tmp_path / "reports" / "schema" / "stage_Selection.json"
+    assert json.loads(report.read_text(encoding="utf-8"))["fields"] == [
+        "Muon_Pt",
+        "NIsoMuon",
+    ]
+    assert hook.results() == {
+        "reports": [
+            {
+                "node": "stage.Selection",
+                "path": str(report),
+                "fields": ["Muon_Pt", "NIsoMuon"],
+            }
+        ]
+    }
+
+
+def test_the_hook_takes_the_default_output_of_a_node_with_several(
+    tmp_path: Path,
+) -> None:
+    hook = SchemaSnapshot()
+    node = SimpleNamespace(
+        id="stage.Cut", outputs={"stream": "event_stream", "cutflow": "cutflow"}
+    )
+    outputs = {"stream": ak.Array({"pt": [1.0]}), "cutflow": object()}
+
+    hook.after(node=node, outputs=outputs, ctx={"outdir": str(tmp_path)})
+
+    assert hook.results()["reports"][0]["fields"] == ["pt"]

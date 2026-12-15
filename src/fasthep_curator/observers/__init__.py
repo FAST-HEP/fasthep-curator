@@ -1,1 +1,0 @@
-"""Registry-facing observer implementations."""
