@@ -5,7 +5,7 @@ build-backend = "hatchling.build"
 [project]
 name = "fasthep-curator"
 dynamic = ["version"]
-description = "Diagnostics, metadata, observers, and execution hooks for FAST-HEP workflows."
+description = "Diagnostics, metadata and hooks for FAST-HEP workflows."
 readme = "README.md"
 requires-python = ">=3.11"
 authors = [
