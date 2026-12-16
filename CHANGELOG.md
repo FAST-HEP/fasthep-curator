@@ -12,6 +12,20 @@ stays empty.
 
 ## [Unreleased]
 
+## [2026.12.2] - 2026-12-16
+
+### Added
+
+- **Breaking**: **compile**: Bind dataset_metadata.root_tree as a flow Hook (2026-12-15)
+- **hooks**: Expose the dataset k-factor in the dataset context (2026-12-11)
+- **Breaking**: **hooks**: Move the branches and schema snapshot observers to observe hooks (2026-12-15)
+- **hooks**: Record every node in the resource usage hook (2026-12-15)
+
+### Changed
+
+- **Breaking**: **hooks**: Build the execution hooks on the Flow Hook class (2026-12-14)
+- **hooks**: Derive the hook parameters from HookParams (2026-12-14)
+
 ## [2026.12.1] - 2026-12-11
 
 ### Added
