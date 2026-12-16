@@ -27,6 +27,7 @@ def test_load_profile_resources() -> None:
     assert "hep.dataset_context" in _profile_text("default_context.yaml")
     assert "hep.warning_capture" in _profile_text("runtime_diagnostics.yaml")
     assert "hep.resource_usage" in _profile_text("resource_usage.yaml")
+    assert "run.before_node" in _profile_text("resource_usage_nodes.yaml")
 
 
 def test_load_hook_objects() -> None:

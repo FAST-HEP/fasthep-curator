@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import json
 import warnings
+from types import SimpleNamespace
 
 import awkward as ak
 import pytest
@@ -264,3 +265,35 @@ def test_resource_usage_hook_results_reach_usage_summary() -> None:
     assert [r["partition_id"] for r in item["results"]["resource_usage"]] == [
         "events__dy__0"
     ]
+
+
+def test_resource_usage_hook_records_every_node_and_keeps_the_partition_peak() -> None:
+    partition = ExecutionPartition(
+        id="events__dy__0",
+        dataset="dy",
+        file="dy.root",
+        source="events",
+        part="0",
+        start=0,
+        stop=10,
+    )
+    ctx = {"dataset_name": "dy", "partition": {"id": partition.id}}
+    hook = ResourceUsageHook()
+    node = SimpleNamespace(id="stage.a", impl="hep.define", role="transform")
+
+    hook.partition_start(partition=partition, ctx=ctx)
+    hook.before_node(node=node, inputs={}, ctx=ctx)
+    ballast = bytearray(80 * 1024 * 1024)
+    sum(range(200_000))
+    hook.after_node(node=node, inputs={}, outputs=None, ctx=ctx)
+    del ballast
+    hook.partition_end(partition=partition, ctx=ctx, value_store={})
+
+    results = hook.results()
+    (partition_record,) = results["resource_usage"]
+    (node_record,) = results["resource_usage_nodes"]
+    assert node_record["node_id"] == "stage.a"
+    assert node_record["impl"] == "hep.define"
+    assert node_record["wall_time_s"] > 0
+    assert node_record["peak_rss_mb"] >= node_record["rss_start_mb"]
+    assert partition_record["max_rss_mb"] >= node_record["peak_rss_mb"]

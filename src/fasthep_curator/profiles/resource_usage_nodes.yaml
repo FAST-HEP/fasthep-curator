@@ -1,0 +1,7 @@
+hooks:
+  - kind: hep.resource_usage
+    events:
+      - run.partition_start
+      - run.partition_end
+      - run.before_node
+      - run.after_node
