@@ -65,6 +65,41 @@ def test_dataset_context_hook_populates_partition_context() -> None:
     assert ctx["dataset_k_factor"] == 1.0
 
 
+def test_dataset_context_hook_declares_every_dataset_key_it_sets() -> None:
+    # Flow reads provides_context to tell context names from branches in a plan.
+    partition = ExecutionPartition(
+        id="events__dy__0",
+        dataset="dy",
+        file="dy.root",
+        source="events",
+        part="0",
+        start=0,
+        stop=10,
+    )
+    ctx = {
+        "datasets": {
+            "dy": {
+                "name": "dy",
+                "eventtype": "mc",
+                "meta": {
+                    "xs": 1.5,
+                    "k_factor": 1.1,
+                    "n_unskimmed_events": 10,
+                    "filter_efficiency": 0.5,
+                },
+            }
+        }
+    }
+
+    before = set(ctx)
+
+    DatasetContextHook().partition_start(partition=partition, ctx=ctx)
+
+    set_here = {key for key in ctx if key.startswith("dataset")} - before
+    assert set_here
+    assert set_here <= set(DatasetContextHook.provides_context)
+
+
 def test_dataset_context_hook_exposes_the_k_factor() -> None:
     partition = ExecutionPartition(
         id="events__a__0",
