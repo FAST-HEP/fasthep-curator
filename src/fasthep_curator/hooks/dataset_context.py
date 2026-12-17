@@ -17,6 +17,7 @@ class DatasetContextHook(Hook):
         "dataset_group",
         "dataset_is_data",
         "dataset_xs",
+        "dataset_k_factor",
         "dataset_nevents",
         "dataset_n_unskimmed_events",
         "dataset_filter_efficiency",
